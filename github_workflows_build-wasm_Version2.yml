@@ -1,0 +1,40 @@
+name: build-wasm
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # allow committing back the built pkg
+          persist-credentials: true
+
+      - name: Set up Rust toolchain
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+          profile: minimal
+          override: true
+
+      - name: Install wasm-pack
+        run: |
+          curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+
+      - name: Build wasm with wasm-pack
+        run: |
+          wasm-pack build --release --target web --out-dir pkg
+
+      - name: Commit built pkg to repo
+        uses: EndBug/add-and-commit@v9
+        with:
+          message: "chore: build wasm pkg [ci]"
+          add: "pkg/*"
+          author_name: "github-actions"
+          author_email: "actions@github.com"
